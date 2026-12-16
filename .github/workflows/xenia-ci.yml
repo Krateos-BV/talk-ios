@@ -96,6 +96,8 @@ jobs:
         fi
 
     - name: Build (unsigned, simulator SDK)
+      # arm64 only: WebRTC 155.8059.0 (upstream v25.1.0) ships no x86_64 simulator slice,
+      # so a generic simulator build of both archs fails to link. The runners are Apple Silicon.
       run: |
         set -o pipefail && \
         xcodebuild build \
@@ -103,6 +105,7 @@ jobs:
         -scheme "${{ env.SCHEME }}" \
         -destination 'generic/platform=iOS Simulator' \
         -derivedDataPath 'DerivedData' \
+        ARCHS=arm64 \
         CODE_SIGNING_ALLOWED=NO \
         CODE_SIGNING_REQUIRED=NO \
         CODE_SIGN_IDENTITY="" \
