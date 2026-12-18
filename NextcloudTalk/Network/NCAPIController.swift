@@ -135,7 +135,8 @@ class NCAPIController: NSObject, NKCommonDelegate {
                 cookieStorage.deleteCookie(cookie)
             }
         }
-        self.cookieStorages.removeValue(forKey: account.accountId)
+        // Keep the storage, releasing it while a request is still in flight (e.g. unregisterDevice) crashes in CFNetwork
+        // self.cookieStorages.removeValue(forKey: account.accountId)
     }
 
     internal func authHeader(forAccount account: TalkAccount) -> String? {
@@ -163,6 +164,20 @@ class NCAPIController: NSObject, NKCommonDelegate {
 
         NextcloudKit.shared.setup(account: account.accountId, user: account.user, userId: account.userId, password: token, urlBase: account.server, userAgent: NCAppBranding.userAgent(), nextcloudVersion: serverCapabilities.versionMajor, delegate: self)
     }
+
+    /// Avatars get their own image cache, so large file previews and GIFs in the shared one can't evict them.
+    static let avatarImageCache: SDImageCache = {
+        let cache = SDImageCache(namespace: "avatars")
+        cache.config.shouldDisableiCloud = true
+        cache.config.maxDiskSize = 50 * 1024 * 1024
+        cache.config.maxDiskAge = 60 * 60 * 24 * 7 * 4 // 4 weeks
+
+        // We expire the cache once on app launch, see AppDelegate
+        cache.config.shouldRemoveExpiredDataWhenTerminate = false
+        cache.config.shouldRemoveExpiredDataWhenEnterBackground = false
+
+        return cache
+    }()
 
     private func initImageDownloaders() {
         // The defaults for the shared url cache are very low, use some sane values for caching. Apple only caches assets <= 5% of the available space.
@@ -2414,6 +2429,24 @@ class NCAPIController: NSObject, NKCommonDelegate {
         }
     }
 
+    public func resolveReferences(forUrlStrings referenceUrls: [String], forAccount account: TalkAccount, completionBlock: @escaping (_ references: [String: [String: Any]]?, _ error: OcsError?) -> Void) {
+        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId)
+        else { return }
+
+        let urlString = "\(account.server)/ocs/v2.php/references/resolve"
+        let parameters: [String: Any] = ["references": referenceUrls, "limit": referenceUrls.count]
+
+        apiSessionManager.postOcs(urlString, account: account, parameters: parameters) { ocsResponse, ocsError in
+            if let ocsResponse {
+                // Links that can't be resolved come back as null
+                let references = (ocsResponse.dataDict?["references"] as? [String: Any])?.compactMapValues { $0 as? [String: Any] }
+                completionBlock(references ?? [:], nil)
+            } else {
+                completionBlock(nil, ocsError)
+            }
+        }
+    }
+
     // MARK: - Recording
 
     public func startRecording(inRoom token: String, forAccount account: TalkAccount, completionBlock: @escaping (_ error: Error?) -> Void) {
@@ -3617,10 +3650,15 @@ class NCAPIController: NSObject, NKCommonDelegate {
             // We want to refresh our cache when the NSURLCache determines that the resource is not fresh anymore
             // see: https://github.com/SDWebImage/SDWebImage/wiki/Common-Problems#handle-image-refresh
             // Could be removed when all conversations have a avatarVersion, see https://github.com/nextcloud/spreed/issues/9320
-            options = [.retryFailed, .refreshCached]
+            options = [.retryFailed, .refreshCached, .queryDiskDataSync]
         }
 
-        return SDWebImageManager.shared.loadImage(with: url, options: options, context: [.downloadRequestModifier: requestModifier], progress: nil) { image, _, error, _, _, _ in
+        let context: [SDWebImageContextOption: Any] = [
+            .downloadRequestModifier: requestModifier,
+            .imageCache: Self.avatarImageCache
+        ]
+
+        return SDWebImageManager.shared.loadImage(with: url, options: options, context: context, progress: nil) { image, _, error, _, _, _ in
             if let error {
                 // When the request was cancelled before completing, we expect no completion handler to be called
                 if (error as NSError).code != SDWebImageError.cancelled.rawValue {
@@ -3663,6 +3701,7 @@ class NCAPIController: NSObject, NKCommonDelegate {
         // Make sure we get at least a 120x120 image when retrieving an SVG with SVGKit
         let context: [SDWebImageContextOption: Any] = [
             .downloadRequestModifier: requestModifier,
+            .imageCache: Self.avatarImageCache,
             .imageThumbnailPixelSize: CGSize(width: 120, height: 120)
         ]
 
@@ -3733,6 +3772,7 @@ class NCAPIController: NSObject, NKCommonDelegate {
         // Make sure we get at least a 120x120 image when retrieving an SVG with SVGKit
         let context: [SDWebImageContextOption: Any] = [
             .downloadRequestModifier: requestModifier,
+            .imageCache: Self.avatarImageCache,
             .imageThumbnailPixelSize: CGSize(width: 120, height: 120)
         ]
 
