@@ -1658,7 +1658,6 @@
 				2C0574791EDD9E8E00D9E7F2 /* Sources */,
 				2C05747A1EDD9E8E00D9E7F2 /* Frameworks */,
 				2C05747B1EDD9E8E00D9E7F2 /* Resources */,
-				A3C686B1B84C4462F93441AB /* [CP] Copy Pods Resources */,
 				2C8035721F950BA800501B5C /* ShellScript */,
 				2C3F6AB01FBB1ACD00E2705C /* Embed App Extensions */,
 				1FA93DAA2D70FCC200DF6CDF /* Embed ExtensionKit Extensions */,
@@ -2123,27 +2122,6 @@
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
 		};
-		A3C686B1B84C4462F93441AB /* [CP] Copy Pods Resources */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-NextcloudTalk/Pods-NextcloudTalk-resources-${CONFIGURATION}-input-files.xcfilelist",
-			);
-			inputPaths = (
-			);
-			name = "[CP] Copy Pods Resources";
-			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-NextcloudTalk/Pods-NextcloudTalk-resources-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-NextcloudTalk/Pods-NextcloudTalk-resources.sh\"\n";
-			showEnvVarsInLog = 0;
-		};
 		C21100AE204AFC213989DA96 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -2543,8 +2521,13 @@
 				CODE_SIGN_ENTITLEMENTS = TalkIntents/TalkIntents.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
+<<<<<<< HEAD
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = HKHX362RBY;
+=======
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = NKUJUXUJ3B;
+>>>>>>> upstream/main
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -2557,7 +2540,11 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+<<<<<<< HEAD
 				MARKETING_VERSION = 26.11.20;
+=======
+				MARKETING_VERSION = 25.1.1;
+>>>>>>> upstream/main
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.xeniacloud.talk.TalkIntents;
@@ -2584,8 +2571,13 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_ENTITLEMENTS = TalkIntents/TalkIntents.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+<<<<<<< HEAD
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = HKHX362RBY;
+=======
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = NKUJUXUJ3B;
+>>>>>>> upstream/main
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -2598,7 +2590,11 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+<<<<<<< HEAD
 				MARKETING_VERSION = 26.11.20;
+=======
+				MARKETING_VERSION = 25.1.1;
+>>>>>>> upstream/main
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.xeniacloud.talk.TalkIntents;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2680,8 +2676,13 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+<<<<<<< HEAD
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = HKHX362RBY;
+=======
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = NKUJUXUJ3B;
+>>>>>>> upstream/main
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
@@ -2698,7 +2699,11 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
+<<<<<<< HEAD
 				MARKETING_VERSION = 26.11.20;
+=======
+				MARKETING_VERSION = 25.1.1;
+>>>>>>> upstream/main
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.xeniacloud.talk.BroadcastUploadExtension;
@@ -2723,8 +2728,13 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_ENTITLEMENTS = BroadcastUploadExtension/BroadcastUploadExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+<<<<<<< HEAD
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = HKHX362RBY;
+=======
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = NKUJUXUJ3B;
+>>>>>>> upstream/main
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
@@ -2741,7 +2751,11 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
+<<<<<<< HEAD
 				MARKETING_VERSION = 26.11.20;
+=======
+				MARKETING_VERSION = 25.1.1;
+>>>>>>> upstream/main
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.xeniacloud.talk.BroadcastUploadExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2881,7 +2895,11 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+<<<<<<< HEAD
 				CURRENT_PROJECT_VERSION = 8;
+=======
+				CURRENT_PROJECT_VERSION = 1;
+>>>>>>> upstream/main
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = HKHX362RBY;
 				ENABLE_BITCODE = NO;
@@ -2898,8 +2916,13 @@
 					"@executable_path/Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
+<<<<<<< HEAD
 				MARKETING_VERSION = 26.11.20;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.xeniacloud.talk;
+=======
+				MARKETING_VERSION = 25.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nextcloud.Talk;
+>>>>>>> upstream/main
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "XENIA_TEST_SERVER_UNLOCK $(inherited)";
@@ -2919,7 +2942,11 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = NextcloudTalk/NextcloudTalk.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+<<<<<<< HEAD
 				CURRENT_PROJECT_VERSION = 8;
+=======
+				CURRENT_PROJECT_VERSION = 1;
+>>>>>>> upstream/main
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = HKHX362RBY;
 				ENABLE_BITCODE = NO;
@@ -2936,8 +2963,13 @@
 					"@executable_path/Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
+<<<<<<< HEAD
 				MARKETING_VERSION = 26.11.20;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.xeniacloud.talk;
+=======
+				MARKETING_VERSION = 25.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nextcloud.Talk;
+>>>>>>> upstream/main
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "NextcloudTalk/NextcloudTalk-Bridging-Header.h";
@@ -2967,7 +2999,11 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+<<<<<<< HEAD
 				CURRENT_PROJECT_VERSION = 8;
+=======
+				CURRENT_PROJECT_VERSION = 1;
+>>>>>>> upstream/main
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = HKHX362RBY;
 				ENABLE_BITCODE = NO;
@@ -2989,7 +3025,11 @@
 					"@executable_path/../../Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
+<<<<<<< HEAD
 				MARKETING_VERSION = 26.11.20;
+=======
+				MARKETING_VERSION = 25.1.1;
+>>>>>>> upstream/main
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.xeniacloud.talk.ShareExtension;
@@ -3024,7 +3064,11 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+<<<<<<< HEAD
 				CURRENT_PROJECT_VERSION = 8;
+=======
+				CURRENT_PROJECT_VERSION = 1;
+>>>>>>> upstream/main
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = HKHX362RBY;
 				ENABLE_BITCODE = NO;
@@ -3046,7 +3090,11 @@
 					"@executable_path/../../Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
+<<<<<<< HEAD
 				MARKETING_VERSION = 26.11.20;
+=======
+				MARKETING_VERSION = 25.1.1;
+>>>>>>> upstream/main
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.xeniacloud.talk.ShareExtension;
 				PRODUCT_NAME = ShareExtension;
@@ -3081,8 +3129,13 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+<<<<<<< HEAD
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = HKHX362RBY;
+=======
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = NKUJUXUJ3B;
+>>>>>>> upstream/main
 				ENABLE_BITCODE = NO;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -3102,7 +3155,11 @@
 					"@executable_path/../../Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
+<<<<<<< HEAD
 				MARKETING_VERSION = 26.11.20;
+=======
+				MARKETING_VERSION = 25.1.1;
+>>>>>>> upstream/main
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.xeniacloud.talk.NotificationServiceExtension;
@@ -3136,8 +3193,13 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_ENTITLEMENTS = NotificationServiceExtension/NotificationServiceExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+<<<<<<< HEAD
 				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = HKHX362RBY;
+=======
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = NKUJUXUJ3B;
+>>>>>>> upstream/main
 				ENABLE_BITCODE = NO;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -3157,7 +3219,11 @@
 					"@executable_path/../../Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
+<<<<<<< HEAD
 				MARKETING_VERSION = 26.11.20;
+=======
+				MARKETING_VERSION = 25.1.1;
+>>>>>>> upstream/main
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = eu.xeniacloud.talk.NotificationServiceExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";

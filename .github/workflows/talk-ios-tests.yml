@@ -182,6 +182,7 @@ jobs:
         persist-credentials: false
         submodules: true
 
+<<<<<<< HEAD
     - name: Put Homebrew on PATH
       # The runner service's PATH does not include Homebrew, which the PHP setup needs.
       run: |
@@ -190,6 +191,16 @@ jobs:
         done
         echo "::error::Homebrew was not found on this runner; PHP setup needs it."
         exit 1
+=======
+    - name: Setup PHP extension cache environment
+      id: extcache
+      uses: shivammathur/cache-extensions@566a4203069e7a8ec65272359982486cf59ce81c # v1.15.13
+      with:
+        php-version: ${{ matrix.configs.phpversion }}
+        extensions: ${{ env.PHP_EXTENSIONS }}
+        # The resulting key already contains the OS, PHP version and a hash of the extensions
+        key: php-extensions
+>>>>>>> upstream/main
 
     - name: Set up php ${{ matrix.configs.phpversion }} (self-hosted)
       # setup-php hides Homebrew's output and failed silently on the Mac Mini VMs.
