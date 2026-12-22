@@ -27,7 +27,9 @@ NSString * const copyright = @"© 2026 Krateos B.V.";
 NSString * const bundleIdentifier = @"eu.xeniacloud.talk";
 NSString * const groupIdentifier = @"group.eu.xeniacloud.talk";
 NSString * const appsGroupIdentifier = @"group.eu.xeniacloud.apps";
-NSString * const pushNotificationServer = @"https://push-notifications.nextcloud.com";
+// XeniaCloud's own push relay (XEN-120, XEN-122). Apple only accepts pushes for eu.xeniacloud.talk from the
+// team that owns it, so Nextcloud's proxy cannot deliver to this app.
+NSString * const pushNotificationServer = @"https://push.xeniacloud.eu";
 // The final URL, not /privacy-policy/: that one answers 301 to this page, and the locked privacy web view
 // (XeniaWebNavigationPolicy.singlePage) does not follow redirects, so it stayed blank (XEN-381).
 NSString * const privacyURL = @"https://xeniacloud.eu/privacy-statement-eu/";
