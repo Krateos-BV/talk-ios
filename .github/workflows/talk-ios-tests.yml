@@ -307,6 +307,10 @@ jobs:
         os_version: ${{ env.SIMULATOR_VERSION }}
         wait_for_boot: true
 
+    - name: Show audio devices
+      # Call tests hang when the runner has no working audio device (XEN-337).
+      run: system_profiler SPAudioDataType || true
+
     - name: Test NextcloudTalk iOS
       run: |
         xcrun simctl privacy booted grant camera eu.xeniacloud.talk
