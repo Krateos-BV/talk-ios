@@ -30,6 +30,38 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
     // XeniaCloud is a single-tenant white-label client — there is only ever one valid server.
     static let xeniaCloudServerURL = "https://portal.xeniacloud.eu"
 
+    /// Whether another server may be used, which only the UI tests of a Debug build do (XNT-191).
+    static var isServerUnlocked: Bool {
+        #if XENIA_TEST_SERVER_UNLOCK
+        return ProcessInfo.processInfo.arguments.contains("-TestEnvironment")
+        #else
+        return false
+        #endif
+    }
+
+    /// The server to sign in to for a requested address, or `nil` if the address is refused.
+    ///
+    /// A QR code, a `nextcloudtalk://login` link and a Files app account all bring their own server
+    /// address, so every one of them has to pass here before anything is sent to it (XEN-563).
+    /// An accepted address is replaced by ``xeniaCloudServerURL``.
+    nonisolated static func loginServer(for address: String, unlocked: Bool) -> String? {
+        if unlocked {
+            return address
+        }
+
+        guard let components = URLComponents(string: address),
+              let allowed = URLComponents(string: xeniaCloudServerURL),
+              components.scheme?.lowercased() == allowed.scheme,
+              components.host?.lowercased() == allowed.host,
+              components.port == nil || components.port == 443,
+              components.user == nil, components.password == nil,
+              components.path.isEmpty || components.path == "/",
+              components.query == nil, components.fragment == nil
+        else { return nil }
+
+        return xeniaCloudServerURL
+    }
+
     var backgroundGradientLayer: CAGradientLayer?
 
     @IBAction func loginButtonPressed(_ sender: Any) {
@@ -89,11 +121,7 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
         // Leaving the field empty and enabled in that case is exactly upstream's behaviour:
         // upstream never pre-fills it, it just shows the placeholder and waits for input.
         serverTextField.delegate = self
-        #if XENIA_TEST_SERVER_UNLOCK
-        let isUITestEnvironment = ProcessInfo.processInfo.arguments.contains("-TestEnvironment")
-        #else
-        let isUITestEnvironment = false
-        #endif
+        let isUITestEnvironment = LoginViewController.isServerUnlocked
         serverTextField.isEnabled = isUITestEnvironment
         if !isUITestEnvironment {
             serverTextField.text = LoginViewController.xeniaCloudServerURL
@@ -219,6 +247,13 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
             return
         }
 
+        guard let allowedServerURL = LoginViewController.loginServer(for: normalizedServerURL, unlocked: LoginViewController.isServerUnlocked) else {
+            showUnsupportedServerAlert()
+            return
+        }
+
+        normalizedServerURL = allowedServerURL
+
         // Set normalized server URL string in text field
         serverTextField.text = normalizedServerURL
 
@@ -271,6 +306,11 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
     }
 
     func presentAuthenticationViewController(serverURL: String, user: String?) {
+        guard let serverURL = LoginViewController.loginServer(for: serverURL, unlocked: LoginViewController.isServerUnlocked) else {
+            showUnsupportedServerAlert()
+            return
+        }
+
         let authenticationVC = AuthenticationViewController(serverUrl: serverURL)
         authenticationVC.delegate = self
         authenticationVC.user = user
@@ -300,7 +340,10 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
                     accountAlreadyIncluded = true
                 }
             }
-            if !accountAlreadyIncluded {
+            // Only offer accounts which are allowed to sign in (XEN-563)
+            let isAllowed = LoginViewController.loginServer(for: fileAccount.url, unlocked: LoginViewController.isServerUnlocked) != nil
+
+            if !accountAlreadyIncluded, isAllowed {
                 importedNextcloudFilesAccounts.append(fileAccount)
             }
         }
@@ -353,6 +396,12 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
         self.present(alert, animated: true)
     }
 
+    func showUnsupportedServerAlert() {
+        showAlert(
+            title: NSLocalizedString("Server not supported", comment: ""),
+            message: String(format: NSLocalizedString("You can only sign in to %@.", comment: "You can only sign in to {server address}."), LoginViewController.xeniaCloudServerURL))
+    }
+
     func showServerNotFoundAlert(withError error: String?) {
         if isBrandedApp.boolValue {
             if let error {
@@ -390,11 +439,22 @@ class LoginViewController: UIViewController, UITextFieldDelegate, NCCertificateD
     // MARK: - QRScannerViewControllerDelegate
 
     func qrScanner(_ scanner: QRScannerViewController, didScanNextcloudLogin serverURL: String, user: String, password: String) {
+        guard let serverURL = LoginViewController.loginServer(for: serverURL, unlocked: LoginViewController.isServerUnlocked) else {
+            showUnsupportedServerAlert()
+            return
+        }
+
         NCSettingsController.sharedInstance().addNewAccount(forUser: user, withToken: password, inServer: serverURL)
         delegate?.loginViewControllerDidFinish()
     }
 
     func qrScanner(_ scanner: QRScannerViewController, didScanNextcloudOnetimeLogin serverURL: String, user: String, onetimeToken: String) {
+        // Check before the token exchange, so the one-time token is never sent to another server
+        guard let serverURL = LoginViewController.loginServer(for: serverURL, unlocked: LoginViewController.isServerUnlocked) else {
+            showUnsupportedServerAlert()
+            return
+        }
+
         NotificationPresenter.shared().present(text: NSLocalizedString("Trying to login…", comment: "Waiting message when trying to login with QR code"))
         NotificationPresenter.shared().displayActivityIndicator(true)
 
