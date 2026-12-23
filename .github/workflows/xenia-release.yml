@@ -8,6 +8,12 @@
 # runs on ordinary pushes/PRs — unlike xenia-ci.yml (XNT-50), which is the
 # unsigned build-verification workflow this one is modeled after.
 #
+# XEN-399: runs on the self-hosted Mac Mini runners with Xcode 27.2 (April 2027
+# iOS 27 SDK requirement, and no billed hosted macOS). Never use the bare
+# `xcode-27` label, it resolves to a paid GitHub-hosted runner. The machine
+# persists between jobs, so the keychain search list and the API key are put
+# back or removed in the cleanup step.
+#
 # Secrets referenced below come from the naming convention established in
 # XNT-207. As of this writing none of them exist yet in this repo; they are
 # expected to land in Infisical and then GitHub Actions secrets separately.
@@ -35,14 +41,13 @@ permissions:
   contents: read
 
 env:
+  # The self-hosted runner service starts without a locale; CocoaPods crashes on a non-UTF-8 one.
+  LANG: en_US.UTF-8
+  LC_ALL: en_US.UTF-8
   WORKSPACE: NextcloudTalk.xcworkspace
   SCHEME: NextcloudTalk
-  # Same Xcode version xenia-ci.yml and talk-ios-tests.yml pin today. talk-ios
-  # has NOT shown the xcode-27 requirement that files-ios has (XNT-229) — its
-  # CI workflows all run on macos-26 with Xcode 26.5 and build/test cleanly
-  # there. If that changes (e.g. a future SDK bump forces Xcode 27), this
-  # value and the runner label below need to move together with xenia-ci.yml.
-  XCODE_VERSION: "26.5"
+  # Keep in step with xenia-ci.yml.
+  XCODE_APP: /Applications/Xcode_27.2.app
   ARCHIVE_PATH: DerivedData/NextcloudTalk.xcarchive
   EXPORT_PATH: DerivedData/export
   KEYCHAIN_NAME: xenia-release.keychain-db
@@ -50,7 +55,7 @@ env:
 jobs:
   release:
     name: Archive, export, and upload
-    runs-on: macos-26
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 60
 
     steps:
@@ -67,18 +72,48 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-pods-
 
+      # Pinned, not "newest installed": a release must not move to a new Xcode
+      # just because one appeared on the Mac. DEVELOPER_DIR instead of sudo
+      # xcode-select: no root needed, and the Mac's own selection stays untouched.
+      - name: Select Xcode
+        run: |
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::$XCODE_APP is not installed on this runner"
+            exit 1
+          fi
+          echo "DEVELOPER_DIR=$XCODE_APP/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$XCODE_APP/Contents/Developer" xcodebuild -version
+
+      # Same as xenia-ci.yml: setup-cocoapods would reinstall CocoaPods on the
+      # persistent Mac on every run.
       - name: Setup Cocoapods
-        uses: maxim-lobanov/setup-cocoapods@8e97e1e98e6ccf42564fdf5622c8feec74199377 # v1.4.0
-        with:
-          version: latest
+        run: |
+          # The runner service's PATH does not include Homebrew; add it for this and later steps.
+          for d in /opt/homebrew/bin /usr/local/bin; do
+            if [ -x "$d/brew" ]; then export PATH="$d:$PATH"; echo "$d" >> "$GITHUB_PATH"; break; fi
+          done
+          if ! command -v pod >/dev/null 2>&1; then
+            if ! command -v brew >/dev/null 2>&1; then
+              echo "::error::CocoaPods is not installed on this runner and Homebrew was not found. Install CocoaPods on the Mac Mini for the runner user."
+              exit 1
+            fi
+            brew install cocoapods
+          fi
+          pod --version
 
       - name: Install pods
         run: pod install
 
-      - name: Setup Xcode ${{ env.XCODE_VERSION }}
-        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
-        with:
-          xcode-version: ${{ env.XCODE_VERSION }}
+      - name: Make sure xcbeautify is available
+        run: |
+          # The self-hosted Mac Mini may not have xcbeautify. Fall back to plain output instead of failing.
+          if ! command -v xcbeautify >/dev/null 2>&1; then
+            mkdir -p "$RUNNER_TEMP/bin"
+            printf '#!/bin/sh\ncat\n' > "$RUNNER_TEMP/bin/xcbeautify"
+            chmod +x "$RUNNER_TEMP/bin/xcbeautify"
+            echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+            echo "xcbeautify not installed on this runner; using plain xcodebuild output"
+          fi
 
       # --- Signing identity: import the distribution certificate into a
       # temporary, job-scoped keychain so it never touches the runner's
@@ -96,6 +131,10 @@ jobs:
 
           echo "$APPLE_DIST_CERT_P12" | base64 --decode > "$CERT_PATH"
 
+          # `security list-keychain -s` changes the runner user's search list for
+          # real, so save it here and restore it in the cleanup step.
+          security list-keychains -d user | sed -E 's/^[[:space:]]*"(.*)"$/\1/' > "$RUNNER_TEMP/original-keychain-list.txt"
+
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
@@ -107,7 +146,9 @@ jobs:
             -f pkcs12 \
             -k "$KEYCHAIN_PATH"
 
-          security list-keychain -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | sed 's/"//g')
+          # Only the temporary keychain: a persistent Mac can hold other "Apple
+          # Distribution" identities, which makes codesign pick unpredictably.
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
 
           rm -f "$CERT_PATH"
@@ -148,8 +189,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/private_keys"
           KEY_PATH="$RUNNER_TEMP/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-          echo "$ASC_KEY_P8" > "$KEY_PATH"
-          chmod 600 "$KEY_PATH"
+          (umask 077 && printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH")
           echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
 
       # --- Manually-created App Store distribution profiles.
@@ -310,4 +350,15 @@ jobs:
         if: always()
         run: |
           security delete-keychain "$KEYCHAIN_PATH" || true
-          rm -f "$ASC_KEY_PATH" || true
+          # Only this job's key file, including the copy made for altool.
+          # ~/private_keys may hold other keys on this persistent Mac.
+          if [ -n "${ASC_KEY_PATH:-}" ]; then
+            rm -f "$ASC_KEY_PATH" "$HOME/private_keys/$(basename "$ASC_KEY_PATH")" || true
+          fi
+
+          ORIGINAL_LIST="$RUNNER_TEMP/original-keychain-list.txt"
+          if [ -f "$ORIGINAL_LIST" ]; then
+            while IFS= read -r kc; do
+              [ -n "$kc" ] && [ -f "$kc" ] && printf '%s\0' "$kc"
+            done < "$ORIGINAL_LIST" | xargs -0 security list-keychain -d user -s || true
+          fi
