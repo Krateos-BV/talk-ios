@@ -20,7 +20,8 @@ final class UIRoomTest: UITestCase {
         XCTAssert(chatNavBar.waitForExistence(timeout: TestConstants.timeoutLong))
 
         // Wait for titleView
-        let chatTitleView = chatNavBar.textViews[newConversationName]
+        // iOS 27 exposes the title as a text view nested in a text view, both match the name
+        let chatTitleView = chatNavBar.textViews[newConversationName].firstMatch
         XCTAssert(chatTitleView.waitForExistence(timeout: TestConstants.timeoutShort))
 
         // Wait until we joined the room and the call buttons get active
@@ -88,7 +89,8 @@ final class UIRoomTest: UITestCase {
         XCTAssert(chatNavBar.waitForExistence(timeout: TestConstants.timeoutLong))
 
         // Wait for titleView
-        let chatTitleView = chatNavBar.textViews[openConversationName]
+        // iOS 27 exposes the title as a text view nested in a text view, both match the name
+        let chatTitleView = chatNavBar.textViews[openConversationName].firstMatch
         XCTAssert(chatTitleView.waitForExistence(timeout: TestConstants.timeoutShort))
 
         // Wait until we joined the room and the call buttons get active

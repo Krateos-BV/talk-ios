@@ -20,21 +20,38 @@ final class IntegrationNCCallController: TestBase {
         callController.startCall()
         await fulfillment(of: [callControllerDelegate.expectationDidJoin], timeout: TestConstants.timeoutShort)
 
-        let exp = expectation(description: "\(#function)\(#line)")
-        NCAPIController.sharedInstance().getPeersForCall(inRoom: room.token, forAccount: activeAccount) { peers, error, statusCode in
-            XCTAssertEqual(statusCode, 0)
-            XCTAssertNil(error)
+        // The server only lists sessions which pinged within the last 30 seconds. Joining a call does not
+        // ping, the first signaling pull does, and it is sent right after joining. When creating the call
+        // controller blocked for longer than that (audio setup on a CI virtual machine), our session is
+        // only listed once that pull reached the server, so ask until it is there.
+        let deadline = Date().addingTimeInterval(TestConstants.timeoutShort)
+        var foundOwnSession = false
 
-            // Check if we find our own session in the call
-            XCTAssertTrue(peers!.contains(where: { ($0 as [String: Any])["sessionId"] as! String == roomController.userSessionId }))
+        repeat {
+            foundOwnSession = await isSessionInCall(roomController.userSessionId, inRoom: room.token, forAccount: activeAccount)
 
-            exp.fulfill()
-        }
+            if !foundOwnSession {
+                try await Task.sleep(for: .seconds(1))
+            }
+        } while !foundOwnSession && Date() < deadline
 
-        await fulfillment(of: [exp])
+        // Check if we find our own session in the call
+        XCTAssertTrue(foundOwnSession)
 
         callController.leaveCall(forAll: true)
         await fulfillment(of: [callControllerDelegate.expectationDidEndCall], timeout: TestConstants.timeoutShort)
+    }
+
+    private func isSessionInCall(_ sessionId: String, inRoom token: String, forAccount account: TalkAccount) async -> Bool {
+        await withCheckedContinuation { continuation in
+            NCAPIController.sharedInstance().getPeersForCall(inRoom: token, forAccount: account) { peers, error, statusCode in
+                XCTAssertEqual(statusCode, 0)
+                XCTAssertNil(error)
+
+                let found = peers?.contains(where: { ($0 as [String: Any])["sessionId"] as? String == sessionId }) ?? false
+                continuation.resume(returning: found)
+            }
+        }
     }
 
 }
