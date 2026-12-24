@@ -2251,6 +2251,9 @@
 /* No comment provided by engineer. */
 "Server not found" = "Server not found";
 
+/* No comment provided by engineer. */
+"Server not supported" = "Server not supported";
+
 /* Button to set a phone number */
 "Set" = "Set";
 
@@ -2763,6 +2766,9 @@
 
 /* No comment provided by engineer. */
 "You can enable your microphone again in a few seconds" = "You can enable your microphone again in a few seconds";
+
+/* You can only sign in to {server address}. */
+"You can only sign in to %@." = "You can only sign in to %@.";
 
 /* No comment provided by engineer. */
 "You can set your phone number so other users will be able to find you" = "You can set your phone number so other users will be able to find you";

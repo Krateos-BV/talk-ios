@@ -9,5 +9,9 @@
     "mode": "fail",
     "shipped_dirs": ["NextcloudTalk", "ShareExtension", "NotificationServiceExtension",
                      "BroadcastUploadExtension", "TalkIntents"]
-  }
+  },
+  "required_text": [
+    {"file": "NextcloudTalk/Settings/NCAppBranding.m", "contains": "pushNotificationServer = @\"https://push.xeniacloud.eu\"", "why": "push goes through the XeniaCloud relay (XEN-120)"},
+    {"file": "NextcloudTalk/Settings/NCAppBrandingExtensions.swift", "contains": "\"Mozilla/5.0 (iOS) Nextcloud-Talk v", "why": "the server and the push relay tell Talk from Files by this user agent (XEN-120)"}
+  ]
 }
