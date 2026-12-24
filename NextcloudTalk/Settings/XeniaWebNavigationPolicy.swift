@@ -32,6 +32,9 @@ final class XeniaWebNavigationPolicy: NSObject {
     /// The sign-up flow, which links to plans, is never shown.
     static let loginBlockedPathFragments: [String] = ["enrollment"]
 
+    /// Portal paths that are part of signing in. Any other portal page means the Login Flow was lost (XEN-631).
+    static let loginFlowPaths: [String] = ["/login", "/lostpassword", "/apps/user_oidc", "/apps/user_saml"]
+
     let rule: Rule
 
     init(rule: Rule) {
@@ -117,6 +120,35 @@ final class XeniaWebNavigationPolicy: NSObject {
             let urlPath = url.path.lowercased()
             return blockedPathFragments.allSatisfy { !urlPath.contains($0) }
         }
+    }
+
+    ///
+    /// Whether `url` is a page of the server at `serverURL` which is not part of signing in, like the dashboard.
+    ///
+    /// The sheet ends up there when the Login Flow was lost. Pages of other hosts are never considered,
+    /// they belong to the identity provider and are checked by ``allows(navigationAction:)``.
+    ///
+    static func isOutsideLoginFlow(_ url: URL, serverURL: URL) -> Bool {
+        guard let host = url.host?.lowercased(), host == serverURL.host?.lowercased() else {
+            return false
+        }
+
+        var path = url.path.lowercased()
+        let basePath = normalized(path: serverURL.path.lowercased())
+
+        if basePath != "/" {
+            guard path == basePath || path.hasPrefix(basePath + "/") else {
+                return true
+            }
+
+            path.removeFirst(basePath.count)
+        }
+
+        if path == "/index.php" || path.hasPrefix("/index.php/") {
+            path.removeFirst("/index.php".count)
+        }
+
+        return !loginFlowPaths.contains { path == $0 || path.hasPrefix($0 + "/") }
     }
 
     private static func normalized(path: String) -> String {

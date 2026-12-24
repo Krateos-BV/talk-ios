@@ -119,7 +119,69 @@ final class UnitXeniaWebNavigationPolicyTest: XCTestCase {
         XCTAssertFalse(policy.allows(try url("https://xeniacloud.eu/pricing-en/"), isMainFrame: true))
     }
 
+    // MARK: - Lost Login Flow
+
+    func testSignInPagesAreInsideTheLoginFlow() throws {
+        let server = try url(LoginViewController.xeniaCloudServerURL)
+
+        for string in [
+            "https://portal.xeniacloud.eu/index.php/login/flow",
+            "https://portal.xeniacloud.eu/index.php/login/flow?user=jane",
+            "https://portal.xeniacloud.eu/index.php/login/flow/grant?stateToken=x",
+            "https://portal.xeniacloud.eu/index.php/login/challenge/totp",
+            "https://portal.xeniacloud.eu/login",
+            "https://portal.xeniacloud.eu/index.php/lostpassword/reset/form/token/jane",
+            "https://portal.xeniacloud.eu/index.php/apps/user_oidc/code?code=x",
+            "https://auth.xeniacloud.eu/if/flow/default-authentication-flow/",
+            "https://auth.xeniacloud.eu/"
+        ] {
+            XCTAssertFalse(XeniaWebNavigationPolicy.isOutsideLoginFlow(try url(string), serverURL: server), string)
+        }
+    }
+
+    func testSignedInPagesAreOutsideTheLoginFlow() throws {
+        let server = try url(LoginViewController.xeniaCloudServerURL)
+
+        for string in [
+            "https://portal.xeniacloud.eu/",
+            "https://portal.xeniacloud.eu/index.php",
+            "https://portal.xeniacloud.eu/index.php/apps/dashboard/",
+            "https://portal.xeniacloud.eu/apps/files/",
+            "https://portal.xeniacloud.eu/index.php/unsupported?redirect_url=x",
+            "https://portal.xeniacloud.eu/index.php/loginx"
+        ] {
+            XCTAssertTrue(XeniaWebNavigationPolicy.isOutsideLoginFlow(try url(string), serverURL: server), string)
+        }
+    }
+
+    func testLoginFlowPathsAreRelativeToTheServerPath() throws {
+        let server = try url("http://localhost:8080/nextcloud/")
+
+        XCTAssertFalse(XeniaWebNavigationPolicy.isOutsideLoginFlow(try url("http://localhost:8080/nextcloud/index.php/login/flow"), serverURL: server))
+        XCTAssertTrue(XeniaWebNavigationPolicy.isOutsideLoginFlow(try url("http://localhost:8080/nextcloud/index.php/apps/dashboard/"), serverURL: server))
+        XCTAssertTrue(XeniaWebNavigationPolicy.isOutsideLoginFlow(try url("http://localhost:8080/login"), serverURL: server))
+    }
+
+    @MainActor
+    func testLoginFlowIsRestartedAtMostTwice() throws {
+        let viewController = AuthenticationViewController(serverUrl: LoginViewController.xeniaCloudServerURL)
+        let flow = try url("https://portal.xeniacloud.eu/index.php/login/flow")
+        let dashboard = try url("https://portal.xeniacloud.eu/index.php/apps/dashboard/")
+
+        XCTAssertFalse(viewController.shouldRestartLoginFlow(for: flow))
+        XCTAssertTrue(viewController.shouldRestartLoginFlow(for: dashboard))
+        XCTAssertTrue(viewController.shouldRestartLoginFlow(for: dashboard))
+        XCTAssertFalse(viewController.shouldRestartLoginFlow(for: dashboard))
+    }
+
     // MARK: - Wiring
+
+    @MainActor
+    func testAuthenticationViewControllerImplementsResponseDelegateSelector() {
+        let viewController = AuthenticationViewController(serverUrl: LoginViewController.xeniaCloudServerURL)
+
+        XCTAssertTrue(viewController.responds(to: NSSelectorFromString("webView:decidePolicyForNavigationResponse:decisionHandler:")))
+    }
 
     @MainActor
     func testPrivacyViewControllerImplementsDelegateSelector() throws {

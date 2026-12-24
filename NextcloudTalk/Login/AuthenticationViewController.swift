@@ -13,6 +13,7 @@ protocol AuthenticationViewControllerDelegate: AnyObject {
 class AuthenticationViewController: UIViewController, WKNavigationDelegate {
 
     private static let authTokenFlowEndpoint = "/index.php/login/flow"
+    private static let maxLoginFlowRestarts = 2
 
     weak var delegate: AuthenticationViewControllerDelegate?
     var serverUrl: String
@@ -21,6 +22,8 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
     private var webView: WKWebView?
     private var activityIndicatorView: UIActivityIndicatorView?
     private var navigationPolicy: XeniaWebNavigationPolicy?
+    private var loginFlowRequest: URLRequest?
+    private var loginFlowRestarts = 0
 
     init(serverUrl: String) {
         self.serverUrl = serverUrl
@@ -56,6 +59,7 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
         WKWebsiteDataStore.default().removeData(ofTypes: websiteDataTypes, modifiedSince: Date(timeIntervalSince1970: 0)) {
             var request = URLRequest(url: url)
             request.setValue("true", forHTTPHeaderField: "OCS-APIRequest")
+            self.loginFlowRequest = request
 
             let webView = DebounceWebView(frame: self.view.frame, configuration: configuration)
             webView.customUserAgent = NCAppBranding.userAgentForLogin()
@@ -136,6 +140,32 @@ class AuthenticationViewController: UIViewController, WKNavigationDelegate {
         }
 
         decisionHandler(.allow)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        // The response URL is the one after all redirects, and nothing of the page is shown yet.
+        if navigationResponse.isForMainFrame, let url = navigationResponse.response.url,
+           shouldRestartLoginFlow(for: url), let loginFlowRequest {
+
+            decisionHandler(.cancel)
+            webView.load(loginFlowRequest)
+            return
+        }
+
+        decisionHandler(.allow)
+    }
+
+    // Once signed in, the web view can end up on the web interface instead of the Login Flow,
+    // which never returns a token. Starting the flow again leads to the grant page (XEN-631).
+    // Limited, so a server which always redirects there does not loop.
+    func shouldRestartLoginFlow(for url: URL) -> Bool {
+        guard loginFlowRestarts < AuthenticationViewController.maxLoginFlowRestarts,
+              let server = URL(string: serverUrl),
+              XeniaWebNavigationPolicy.isOutsideLoginFlow(url, serverURL: server)
+        else { return false }
+
+        loginFlowRestarts += 1
+        return true
     }
 
     func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
