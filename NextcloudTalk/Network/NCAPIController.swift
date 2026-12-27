@@ -122,6 +122,18 @@ class NCAPIController: NSObject, NKCommonDelegate {
         return calDAVSessionManager
     }
 
+    // XEN-609: logout deletes the account's cookies right after starting the unregister request. CFNetwork segfaults
+    // when a starting request reads a cookie storage that is being emptied, so that request must not use one.
+    internal func cookielessAPISessionManager(authHeader: String) -> NCAPISessionManager {
+        let configuration = URLSessionConfiguration.default
+        configuration.httpCookieStorage = nil
+        let apiSessionManager = NCAPISessionManager(configuration: configuration)
+        apiSessionManager.setValue(authHeader, forHTTPHeaderField: "Authorization")
+        apiSessionManager.timeoutInterval = TimeInterval(25)
+
+        return apiSessionManager
+    }
+
     public func removeAPISessionManager(forAccount account: TalkAccount) {
         self.authTokenCache.removeValue(forKey: account.accountId)
         self.requestModifierCache.removeValue(forKey: account.accountId)
@@ -2574,12 +2586,13 @@ class NCAPIController: NSObject, NKCommonDelegate {
 
     @nonobjc
     public func unregisterDevice(forAccount account: TalkAccount, completionBlock: @escaping (_ error: OcsError?) -> Void) {
-        guard let apiSessionManager = self.getAPISessionManager(forAccountId: account.accountId)
+        guard let authHeader = self.authHeader(forAccount: account)
         else {
             completionBlock(OcsError.genericError())
             return
         }
 
+        let apiSessionManager = self.cookielessAPISessionManager(authHeader: authHeader)
         let urlString = "\(account.server)/ocs/v2.php/apps/notifications/api/v2/push"
 
         apiSessionManager.deleteOcs(urlString, account: account) { _, ocsError in

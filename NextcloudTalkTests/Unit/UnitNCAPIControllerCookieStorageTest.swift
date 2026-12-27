@@ -22,4 +22,12 @@ final class UnitNCAPIControllerCookieStorageTest: XCTestCase {
         XCTAssertTrue(cookieStorage === NCAPIController.sharedInstance().getHTTPCookieStorage(forAccountId: account.accountId))
         XCTAssertEqual(cookieStorage.cookies?.count ?? 0, 0)
     }
+
+    // XEN-609: the unregister request runs while the account's cookies are deleted, so it must not read them
+    func testUnregisterSessionManagerUsesNoCookieStorage() {
+        let sessionManager = NCAPIController.sharedInstance().cookielessAPISessionManager(authHeader: "Basic dGVzdA==")
+
+        XCTAssertNil(sessionManager.session.configuration.httpCookieStorage)
+        XCTAssertEqual(sessionManager.value(forHTTPHeaderField: "Authorization"), "Basic dGVzdA==")
+    }
 }
