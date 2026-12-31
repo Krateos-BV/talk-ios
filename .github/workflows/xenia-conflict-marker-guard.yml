@@ -49,7 +49,7 @@ jobs:
         # the tree that would land on main - exactly what needs scanning. The
         # sync workflow commits markers as ordinary content, so the merge ref
         # exists and contains them.
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 

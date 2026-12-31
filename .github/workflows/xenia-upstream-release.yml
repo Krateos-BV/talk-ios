@@ -62,13 +62,13 @@ jobs:
       # .github/workflows and its PRs trigger CI, which GITHUB_TOKEN's do not. (XNT-184)
       - name: Mint a GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: Iv23li86RZXU8iKG6Dx1
           private-key: ${{ secrets.XENIA_SYNC_APP_PRIVATE_KEY }}
 
       - name: Checkout
-        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
