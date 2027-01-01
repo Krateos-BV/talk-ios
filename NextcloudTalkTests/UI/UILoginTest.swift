@@ -58,6 +58,8 @@ final class UILoginTest: UITestCase {
 
     // XEN-708: a login link that starts the app has to lead to the login page
     func testLoginLinkStartingTheApp() throws {
+        guard #available(iOS 16.4, *) else { throw XCTSkip("XCUIApplication.open needs iOS 16.4") }
+
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments += ["-AppleLanguages", "(en-US)", "-AppleLocale", "\"en-US\""]
@@ -76,6 +78,8 @@ final class UIServerLockTest: XCTestCase {
 
     // XEN-708: a refused login link that starts the app has to say why nothing happens
     func testRefusedLoginLinkStartingTheApp() throws {
+        guard #available(iOS 16.4, *) else { throw XCTSkip("XCUIApplication.open needs iOS 16.4") }
+
         let app = XCUIApplication()
         app.terminate()
         app.launchArguments += ["-AppleLanguages", "(en-US)", "-AppleLocale", "\"en-US\""]
