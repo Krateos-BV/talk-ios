@@ -12,6 +12,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private var debugLabel: UILabel?
     private var debugLabelTimer: Timer?
 
+    // The URLs the app was started with, until the window is on screen
+    private var launchURLContexts: Set<UIOpenURLContext> = []
+
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         // The window and its root view controller come from the storyboard named by UISceneStoryboardFile,
         // so they already exist by the time this is called
@@ -43,8 +46,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
 
         // On a cold launch the URL or user activity that started the app arrives here rather than through the
-        // scene(_:openURLContexts:) / scene(_:continue:) callbacks below
-        self.open(connectionOptions.urlContexts)
+        // scene(_:openURLContexts:) / scene(_:continue:) callbacks below. The window is not on screen yet, so UIKit
+        // would refuse to present the login screen or an alert now, the URLs wait for sceneDidBecomeActive (XEN-708)
+        self.launchURLContexts = connectionOptions.urlContexts
 
         if let userActivity = connectionOptions.userActivities.first {
             self.scene(scene, continue: userActivity)
@@ -108,5 +112,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         appDelegate.checkForDisconnectedExternalSignalingConnection()
 
         NCNotificationController.sharedInstance().removeAllNotifications(forAccountId: NCDatabaseManager.sharedInstance().activeAccount().accountId)
+
+        // Cleared before opening, so a later activation does not open them again
+        let urlContexts = self.launchURLContexts
+        self.launchURLContexts = []
+        self.open(urlContexts)
     }
 }

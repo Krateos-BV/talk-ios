@@ -56,4 +56,33 @@ final class UILoginTest: UITestCase {
         waitForReady(object: app.buttons["LoadedProfileButton"], timeout: TestConstants.timeoutLong)
     }
 
+    // XEN-708: a login link that starts the app has to lead to the login page
+    func testLoginLinkStartingTheApp() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments += ["-AppleLanguages", "(en-US)", "-AppleLocale", "\"en-US\""]
+        app.launchArguments += ["-TestEnvironment", "-TestResetAccounts"]
+
+        app.open(try XCTUnwrap(URL(string: "nextcloudtalk://login?server=\(TestConstants.server)")))
+
+        XCTAssert(app.webViews["interactiveWebLoginView"].waitForExistence(timeout: TestConstants.timeoutLong))
+    }
+
+}
+
+// Without -TestEnvironment the server is locked like in a release build. That also removes the allocation label
+// which UITestCase checks, so these tests do not derive from it.
+final class UIServerLockTest: XCTestCase {
+
+    // XEN-708: a refused login link that starts the app has to say why nothing happens
+    func testRefusedLoginLinkStartingTheApp() throws {
+        let app = XCUIApplication()
+        app.terminate()
+        app.launchArguments += ["-AppleLanguages", "(en-US)", "-AppleLocale", "\"en-US\""]
+
+        app.open(try XCTUnwrap(URL(string: "nextcloudtalk://login?server=https://example.com")))
+
+        XCTAssert(app.alerts["Server not supported"].waitForExistence(timeout: TestConstants.timeoutLong))
+    }
+
 }
