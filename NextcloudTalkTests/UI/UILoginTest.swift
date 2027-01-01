@@ -66,6 +66,7 @@ final class UILoginTest: UITestCase {
         app.launchArguments += ["-TestEnvironment", "-TestResetAccounts"]
 
         app.open(try XCTUnwrap(URL(string: "nextcloudtalk://login?server=\(TestConstants.server)")))
+        denyNotificationPrompt()
 
         XCTAssert(app.webViews["interactiveWebLoginView"].waitForExistence(timeout: TestConstants.timeoutLong))
     }
@@ -85,8 +86,23 @@ final class UIServerLockTest: XCTestCase {
         app.launchArguments += ["-AppleLanguages", "(en-US)", "-AppleLocale", "\"en-US\""]
 
         app.open(try XCTUnwrap(URL(string: "nextcloudtalk://login?server=https://example.com")))
+        denyNotificationPrompt()
 
         XCTAssert(app.alerts["Server not supported"].waitForExistence(timeout: TestConstants.timeoutLong))
+    }
+
+}
+
+private extension XCTestCase {
+
+    // A fresh simulator asks to allow notifications, and the prompt hides what the app shows until it is answered
+    func denyNotificationPrompt() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let deny = springboard.buttons["Don’t Allow"]
+
+        if deny.waitForExistence(timeout: TestConstants.timeoutShort) {
+            deny.tap()
+        }
     }
 
 }
