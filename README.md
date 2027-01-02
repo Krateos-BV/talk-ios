@@ -31,7 +31,11 @@ After cloning this repository, you can use `pod install` to install all dependen
 
 ## Running tests locally
 
+<<<<<<< HEAD
 The tests included in this repository require a running Nextcloud instance. To run this locally, make sure you have a working docker environment and run the file `start-instance-for-tests.sh` - this will install a Nextcloud instance, install Nextcloud Talk and wait for everything to be up and running.
+=======
+The tests included in `talk-ios` require a running Nextcloud instance. To run this locally, make sure you have a working docker enviroment and run the file `start-instance-for-tests.sh` - this will install a Nextcloud instance, install Nextcloud Talk and wait for everything to be up and running. By default this uses the `master` branch of Nextcloud and the `main` branch of Nextcloud Talk. You can edit the file to specify different branches (e.g. `stable33` for both).
+>>>>>>> upstream/main
 After that you can run the tests directly from Xcode or alternatively from the command line you can use:
 
 ```
