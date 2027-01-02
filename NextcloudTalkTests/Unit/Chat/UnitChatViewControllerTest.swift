@@ -503,6 +503,15 @@ final class UnitChatViewControllerTest: TestBaseRealm {
 
     // MARK: - Batch update computation when receiving messages
 
+    // Date sections are split at local midnight, so tests that offset messages by seconds or days
+    // need a reference time well away from it, otherwise they fail when run close to midnight.
+    private func middayYesterdayTimestamp() throws -> Int {
+        let calendar = Calendar.current
+        let yesterday = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: Date()))
+        let midday = try XCTUnwrap(calendar.date(bySettingHour: 12, minute: 0, second: 0, of: yesterday))
+        return Int(midday.timeIntervalSince1970)
+    }
+
     private func makeMessage(id: Int, timestamp: Int, actorId: String = "alice",
                              inRoom room: NCRoom, withAccount account: TalkAccount) -> NCChatMessage {
         let message = NCChatMessage()
@@ -527,7 +536,7 @@ final class UnitChatViewControllerTest: TestBaseRealm {
         chatViewController.loadViewIfNeeded()
         let tableView = try XCTUnwrap(chatViewController.tableView)
 
-        let now = Int(Date().timeIntervalSince1970)
+        let now = try middayYesterdayTimestamp()
 
         // Existing state: one section from yesterday, table view in sync
         chatViewController.appendMessages(messages: [makeMessage(id: 1, timestamp: now - 86400, inRoom: room, withAccount: activeAccount)])
@@ -551,7 +560,7 @@ final class UnitChatViewControllerTest: TestBaseRealm {
         chatViewController.loadViewIfNeeded()
         let tableView = try XCTUnwrap(chatViewController.tableView)
 
-        let now = Int(Date().timeIntervalSince1970)
+        let now = try middayYesterdayTimestamp()
 
         chatViewController.appendMessages(messages: [makeMessage(id: 1, timestamp: now - 60, inRoom: room, withAccount: activeAccount)])
         tableView.reloadData()
@@ -578,7 +587,7 @@ final class UnitChatViewControllerTest: TestBaseRealm {
         chatViewController.loadViewIfNeeded()
         let tableView = try XCTUnwrap(chatViewController.tableView)
 
-        let now = Int(Date().timeIntervalSince1970)
+        let now = try middayYesterdayTimestamp()
 
         // Existing state: the user just sent a message, so only *today's* section exists
         chatViewController.appendMessages(messages: [makeMessage(id: 100, timestamp: now, inRoom: room, withAccount: activeAccount)])
@@ -609,7 +618,7 @@ final class UnitChatViewControllerTest: TestBaseRealm {
         chatViewController.loadViewIfNeeded()
         let tableView = try XCTUnwrap(chatViewController.tableView)
 
-        let now = Int(Date().timeIntervalSince1970)
+        let now = try middayYesterdayTimestamp()
 
         // Existing state: one message in today's section, table view in sync
         chatViewController.appendMessages(messages: [makeMessage(id: 100, timestamp: now, inRoom: room, withAccount: activeAccount)])
@@ -640,7 +649,7 @@ final class UnitChatViewControllerTest: TestBaseRealm {
         chatViewController.loadViewIfNeeded()
         let tableView = try XCTUnwrap(chatViewController.tableView)
 
-        let now = Int(Date().timeIntervalSince1970)
+        let now = try middayYesterdayTimestamp()
 
         // Existing state: a message from another user with the unread messages separator below it
         chatViewController.appendMessages(messages: [makeMessage(id: 1, timestamp: now - 60, actorId: "bob", inRoom: room, withAccount: activeAccount)])
@@ -689,7 +698,7 @@ final class UnitChatViewControllerTest: TestBaseRealm {
         chatViewController.loadViewIfNeeded()
         let tableView = try XCTUnwrap(chatViewController.tableView)
 
-        let now = Int(Date().timeIntervalSince1970)
+        let now = try middayYesterdayTimestamp()
 
         // Existing state: only today's section, with the separator below the last message
         chatViewController.appendMessages(messages: [makeMessage(id: 100, timestamp: now - 60, actorId: "bob", inRoom: room, withAccount: activeAccount)])
@@ -731,7 +740,7 @@ final class UnitChatViewControllerTest: TestBaseRealm {
         chatViewController.loadViewIfNeeded()
         let tableView = try XCTUnwrap(chatViewController.tableView)
 
-        let now = Int(Date().timeIntervalSince1970)
+        let now = try middayYesterdayTimestamp()
 
         chatViewController.appendMessages(messages: [makeMessage(id: 1, timestamp: now - 86400, actorId: "bob", inRoom: room, withAccount: activeAccount)])
         tableView.reloadData()
@@ -781,7 +790,7 @@ final class UnitChatViewControllerTest: TestBaseRealm {
         defer { window.isHidden = true }
 
         let tableView = try XCTUnwrap(chatViewController.tableView)
-        let now = Int(Date().timeIntervalSince1970)
+        let now = try middayYesterdayTimestamp()
 
         chatViewController.appendMessages(messages: [makeMessage(id: 1, timestamp: now - 86400, actorId: "bob", inRoom: room, withAccount: activeAccount)])
         tableView.reloadData()
